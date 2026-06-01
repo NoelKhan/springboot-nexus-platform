@@ -1,0 +1,63 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: nexus-analytics
+
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/nexus_analytics
+    username: ${POSTGRES_USER:nexus}
+    password: ${POSTGRES_PASSWORD:nexus_secret}
+    hikari:
+      maximum-pool-size: 5   # analytics reads are infrequent
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  # Spring Batch 5 requires its schema to exist — auto-create it:
+  batch:
+    jdbc:
+      initialize-schema: always  # creates BATCH_JOB_INSTANCE etc. on startup
+    job:
+      enabled: false  # do NOT auto-run jobs on startup; use @Scheduled or API trigger
+
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USER:nexus}:${MONGO_PASSWORD:nexus_secret}@${MONGO_HOST:localhost}:27017/nexus_journal?authSource=admin
+
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:nexus_secret}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka:eureka_secret@${EUREKA_HOST:localhost}:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+nexus:
+  jwt:
+    secret: ${JWT_SECRET:dGhpc2lzYXZlcnlsb25nc2VjcmV0a2V5Zm9ybmV4dXNwbGF0Zm9ybTIwMjU=}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,batch
+  endpoint:
+    health:
+      show-details: when-authorized
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://${ZIPKIN_HOST:localhost}:9411/api/v2/spans

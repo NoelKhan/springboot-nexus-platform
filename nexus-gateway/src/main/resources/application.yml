@@ -1,0 +1,144 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: nexus-gateway
+
+  cloud:
+    gateway:
+      # Service discovery integration: lb://service-name resolves via Eureka
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
+      # Explicit routes — more control than discovery auto-routes
+      routes:
+        - id: nexus-auth
+          uri: lb://nexus-auth
+          predicates:
+            - Path=/api/auth/**,/api/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-auth-cb
+                fallbackUri: forward:/fallback/auth
+
+        - id: nexus-journal
+          uri: lb://nexus-journal
+          predicates:
+            - Path=/api/journal/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-journal-cb
+                fallbackUri: forward:/fallback/generic
+
+        - id: nexus-crm
+          uri: lb://nexus-crm
+          predicates:
+            - Path=/api/crm/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-crm-cb
+                fallbackUri: forward:/fallback/generic
+
+        - id: nexus-ai
+          uri: lb://nexus-ai
+          predicates:
+            - Path=/api/ai/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-ai-cb
+                fallbackUri: forward:/fallback/generic
+
+        - id: nexus-iot
+          uri: lb://nexus-iot
+          predicates:
+            - Path=/api/iot/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-iot-cb
+                fallbackUri: forward:/fallback/generic
+
+        - id: nexus-notify
+          uri: lb://nexus-notify
+          predicates:
+            - Path=/api/notifications/**,/ws/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-notify-cb
+                fallbackUri: forward:/fallback/generic
+
+        - id: nexus-analytics
+          uri: lb://nexus-analytics
+          predicates:
+            - Path=/api/analytics/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: nexus-analytics-cb
+                fallbackUri: forward:/fallback/generic
+
+      # Default filters applied to ALL routes
+      default-filters:
+        - AddRequestHeader=X-Gateway-Source, nexus-gateway
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 20
+            redis-rate-limiter.burstCapacity: 50
+            redis-rate-limiter.requestedTokens: 1
+
+  # Redis for rate limiter token bucket
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:nexus_secret}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka:eureka_secret@${EUREKA_HOST:localhost}:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+# JWT secret — MUST match the secret used by nexus-auth
+nexus:
+  jwt:
+    secret: ${JWT_SECRET:dGhpc2lzYXZlcnlsb25nc2VjcmV0a2V5Zm9ybmV4dXNwbGF0Zm9ybTIwMjU=}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://${ZIPKIN_HOST:localhost}:9411/api/v2/spans
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    com.selfmade.nexus.gateway: DEBUG

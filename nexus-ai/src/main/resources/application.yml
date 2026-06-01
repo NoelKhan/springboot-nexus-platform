@@ -1,0 +1,104 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: nexus-ai
+
+  # ─── Spring AI ──────────────────────────────────────────────────────────────
+  ai:
+    # Option A: OpenAI (requires OPENAI_API_KEY env var)
+    openai:
+      api-key: ${OPENAI_API_KEY:your-key-here}
+      chat:
+        options:
+          model: gpt-4o-mini    # cheapest good model for dev; upgrade to gpt-4o for prod
+          temperature: 0.7
+          max-tokens: 500
+      embedding:
+        options:
+          model: text-embedding-3-small
+
+    # Option B: Ollama (free, local — comment out openai block above, uncomment below)
+    # ollama:
+    #   base-url: http://${OLLAMA_HOST:localhost}:11434
+    #   chat:
+    #     options:
+    #       model: llama3.2:3b
+    #   embedding:
+    #     options:
+    #       model: nomic-embed-text
+
+    vectorstore:
+      pgvector:
+        index-type: HNSW          # Approximate nearest neighbour index
+        distance-type: COSINE_DISTANCE
+        dimensions: 1536           # Must match the embedding model dimensions
+        # For nomic-embed-text (Ollama): set to 768
+
+  # ─── PostgreSQL (for PGVector) ──────────────────────────────────────────────
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:5432/nexus_ai
+    username: ${POSTGRES_USER:nexus}
+    password: ${POSTGRES_PASSWORD:nexus_secret}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  # ─── Redis (prompt response cache) ──────────────────────────────────────────
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+      password: ${REDIS_PASSWORD:nexus_secret}
+
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600s   # cache AI responses for 1 hour (LLM calls are expensive)
+
+  # ─── Kafka ──────────────────────────────────────────────────────────────────
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    consumer:
+      group-id: nexus-ai-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.selfmade.nexus.*"
+    listener:
+      ack-mode: MANUAL_IMMEDIATE  # commit offset only after successful processing
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka:eureka_secret@${EUREKA_HOST:localhost}:8761/eureka/
+  instance:
+    prefer-ip-address: true
+
+nexus:
+  jwt:
+    secret: ${JWT_SECRET:dGhpc2lzYXZlcnlsb25nc2VjcmV0a2V5Zm9ybmV4dXNwbGF0Zm9ybTIwMjU=}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      endpoint: http://${ZIPKIN_HOST:localhost}:9411/api/v2/spans
+
+logging:
+  level:
+    com.selfmade.nexus.ai: DEBUG
+    org.springframework.ai: INFO
