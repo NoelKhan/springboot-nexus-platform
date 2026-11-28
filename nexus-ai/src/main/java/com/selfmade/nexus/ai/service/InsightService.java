@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.vectorstore.filter.Filter;
+import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
@@ -44,10 +46,10 @@ public class InsightService {
                 .similaritySearch(SearchRequest.builder()
                         .query(entryContent)
                         .topK(3)
-                        .filterExpression("userId == '" + userId + "'")
+                        .filterExpression(userFilter(userId))
                         .build())
                 .stream()
-                .map(doc -> doc.getContent())
+                .map(doc -> doc.getText())
                 .toList();
 
         String context = similarEntries.isEmpty() ? ""
@@ -114,10 +116,16 @@ public class InsightService {
                 .similaritySearch(SearchRequest.builder()
                         .query(query)
                         .topK(topK)
-                        .filterExpression("userId == '" + userId + "'")
+                        .filterExpression(userFilter(userId))
                         .build())
                 .stream()
-                .map(doc -> doc.getContent())
+                .map(doc -> doc.getText())
                 .toList();
+    }
+
+    /** Restrict results to one user. Built with the filter DSL, not string
+     *  concatenation, so a quote in a username can't alter the filter. */
+    private static Filter.Expression userFilter(String userId) {
+        return new FilterExpressionBuilder().eq("userId", userId).build();
     }
 }
