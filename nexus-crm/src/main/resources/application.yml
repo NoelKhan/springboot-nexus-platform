@@ -14,7 +14,9 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      # No migrations yet, so Hibernate creates and updates the tables. Set JPA_DDL_AUTO=validate
+      # once Flyway/Liquibase owns the schema.
+      ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
 
   data:
@@ -26,7 +28,7 @@ spring:
   cache:
     type: redis
     redis:
-      time-to-live: 120s   # contacts cache is short-lived (changes frequently)
+      time-to-live: 120s # contacts cache is short-lived (changes frequently)
 
   kafka:
     bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}

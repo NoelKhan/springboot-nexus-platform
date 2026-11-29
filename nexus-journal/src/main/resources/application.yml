@@ -15,7 +15,9 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: validate
+      # No migrations yet, so Hibernate creates and updates the tables. Set JPA_DDL_AUTO=validate
+      # once Flyway/Liquibase owns the schema.
+      ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
     properties:
       hibernate:
@@ -25,7 +27,7 @@ spring:
   data:
     mongodb:
       uri: mongodb://${MONGO_USER:nexus}:${MONGO_PASSWORD:nexus_secret}@${MONGO_HOST:localhost}:27017/nexus_journal?authSource=admin
-      auto-index-creation: true   # auto-creates @TextIndexed indexes; disable in production
+      auto-index-creation: true # auto-creates @TextIndexed indexes; disable in production
 
     # ─── Redis (Cache backend) ─────────────────────────────────────────────────
     redis:
@@ -41,7 +43,7 @@ spring:
   cache:
     type: redis
     redis:
-      time-to-live: 300s  # 5-minute TTL on cached entries
+      time-to-live: 300s # 5-minute TTL on cached entries
 
 eureka:
   client:
