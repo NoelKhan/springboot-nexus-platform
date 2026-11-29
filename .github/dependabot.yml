@@ -23,3 +23,9 @@ updates:
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
+      # Spring Boot and Spring Cloud move as a pair (Boot 3.5 needs Cloud 2025.0): only patch
+      # releases come from Dependabot; minor upgrades are done together by hand.
+      - dependency-name: 'org.springframework.boot:*'
+        update-types: ['version-update:semver-minor']
+      - dependency-name: 'org.springframework.cloud:*'
+        update-types: ['version-update:semver-minor']
