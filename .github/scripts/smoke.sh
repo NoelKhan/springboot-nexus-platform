@@ -59,4 +59,15 @@ services="nexus-auth nexus-journal nexus-crm nexus-ai nexus-iot nexus-notify nex
 for s in $services; do start "$s"; done
 failed=0
 for s in $services; do await "$s" || failed=1; done
-exit "$failed"
+[ "$failed" = 0 ] || exit 1
+
+# One write and read through a service, to check its schema and caches work, not just start-up.
+reading='{"deviceId":"smoke-1","location":"lab","type":"TEMPERATURE","value":21.5,"unit":"C","recordedAt":"2026-01-01T00:00:00Z"}'
+if curl -fsS -H 'Content-Type: application/json' -d "$reading" http://localhost:8085/api/iot/readings >/dev/null &&
+    curl -fsS http://localhost:8085/api/iot/readings/smoke-1/latest | grep -q '"deviceId":"smoke-1"'; then
+    echo "ok   nexus-iot stored and returned a reading"
+else
+    echo "FAIL nexus-iot could not store and return a reading"
+    grep -m6 -E 'ERROR|Exception' "$logs/nexus-iot.log" | cut -c1-300 | sed 's/^/     /'
+    exit 1
+fi

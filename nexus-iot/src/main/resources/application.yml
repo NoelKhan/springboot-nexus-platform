@@ -5,6 +5,11 @@ spring:
   application:
     name: nexus-iot
 
+  # Creates the sensor_readings table from schema.sql (R2DBC has no ddl-auto).
+  sql:
+    init:
+      mode: always
+
   # ─── R2DBC (reactive PostgreSQL) ────────────────────────────────────────────
   r2dbc:
     url: r2dbc:postgresql://${POSTGRES_HOST:localhost}:5432/nexus_iot
@@ -26,12 +31,12 @@ spring:
     bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
     consumer:
       group-id: nexus-iot-group
-      auto-offset-reset: latest   # IoT: only care about new readings, not historical
+      auto-offset-reset: latest # IoT: only care about new readings, not historical
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring.json.trusted.packages: "com.selfmade.nexus.iot.*"
-        max.poll.records: 500     # process up to 500 readings in one poll
+        spring.json.trusted.packages: 'com.selfmade.nexus.iot.*'
+        max.poll.records: 500 # process up to 500 readings in one poll
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -50,7 +55,7 @@ management:
         include: health,info,metrics,prometheus
   tracing:
     sampling:
-      probability: 0.1   # sample 10% — IoT is very high volume
+      probability: 0.1 # sample 10% — IoT is very high volume
   zipkin:
     tracing:
       endpoint: http://${ZIPKIN_HOST:localhost}:9411/api/v2/spans
