@@ -4,10 +4,13 @@ server:
 spring:
   application:
     name: nexus-config
+  profiles:
+    # The native backend below is only used when this profile is on.
+    active: native
   security:
     user:
       name: config
-      password: config_secret   # override in production with env var CONFIG_PASSWORD
+      password: config_secret # override in production with env var CONFIG_PASSWORD
   cloud:
     config:
       server:
