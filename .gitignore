@@ -12,3 +12,6 @@ logs/
 .vscode/
 *.iml
 .DS_Store
+
+# Local CI reports
+.ci/
