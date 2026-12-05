@@ -31,7 +31,8 @@ jobs:
         with:
           name: ci-report-check
           path: .ci/
-          if-no-files-found: ignore
+          include-hidden-files: true
+          if-no-files-found: warn
 
   services:
     name: Start every service against the Compose infrastructure
@@ -51,4 +52,5 @@ jobs:
         with:
           name: ci-report-services
           path: .ci/
-          if-no-files-found: ignore
+          include-hidden-files: true
+          if-no-files-found: warn
