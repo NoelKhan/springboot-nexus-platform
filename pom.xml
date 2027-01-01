@@ -37,7 +37,7 @@
         <spring-cloud.version>2023.0.6</spring-cloud.version>
         <spring-ai.version>1.1.8</spring-ai.version>
         <jjwt.version>0.13.0</jjwt.version>
-        <mapstruct.version>1.6.3</mapstruct.version>
+        <mapstruct.version>1.7.0</mapstruct.version>
         <testcontainers.version>1.21.4</testcontainers.version>
         <lombok.version>1.18.34</lombok.version>
     </properties>
